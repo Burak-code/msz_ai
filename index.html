@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MSZ AI — Türk Yapımı Yapay Zekâ</title>
+    <title>MSZ AI</title>
     <link rel="icon" type="image/png" href="favicon.png" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -41,8 +41,30 @@
         body.light-theme .glass { background: rgba(255, 255, 255, 0.7); border-color: rgba(0, 0, 0, 0.08); }
 
         .chat-container { height: calc(100vh - 130px); position: relative; }
-        .message-appear { animation: fadeInScale 0.2s ease-out forwards; }
-        @keyframes fadeInScale { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .message-appear { animation: fadeInScale 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes softPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(18px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .btn-press:active { transform: scale(0.94); }
+        .send-btn-anim { transition: transform 0.15s ease, background 0.2s; }
+        .send-btn-anim:hover { transform: scale(1.06); }
+        .sidebar { transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        .history-panel { transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s; }
+        .mode-menu { animation: fadeIn 0.18s ease-out; }
+        .toast { animation: fadeInScale 0.3s ease-out; }
 
         body.no-animations *, body.no-animations *::before, body.no-animations *::after {
             animation-duration: 0s !important; animation-delay: 0s !important;
@@ -282,6 +304,37 @@
         .wiki-others { margin-top: 8px; font-size: .8em; opacity: .85; }
         .wiki-others a { margin-right: 10px; }
 
+        /* ===== UYARI / DISCLAIMER ===== */
+        .disclaimer-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
+            z-index: 30000; backdrop-filter: blur(10px); align-items: center; justify-content: center;
+            padding: 16px; animation: fadeIn 0.35s ease-out;
+        }
+        .disclaimer-overlay.active { display: flex; }
+        .disclaimer-panel {
+            background: #1e293b; border: 1px solid #334155; border-radius: 18px;
+            padding: 28px 24px; width: 420px; max-width: 94vw; box-shadow: 0 25px 60px rgba(0,0,0,0.55);
+            text-align: center; animation: fadeInScale 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        body.light-theme .disclaimer-panel { background: #f8fafc; border-color: #cbd5e1; }
+        .disclaimer-panel .icon { font-size: 42px; margin-bottom: 12px; color: #f59e0b; }
+        .disclaimer-panel h2 { font-size: 18px; font-weight: 700; margin-bottom: 12px; color: #f1f5f9; }
+        body.light-theme .disclaimer-panel h2 { color: #0f172a; }
+        .disclaimer-panel p { font-size: 13px; line-height: 1.65; color: #94a3b8; margin-bottom: 10px; text-align: left; }
+        body.light-theme .disclaimer-panel p { color: #475569; }
+        .disclaimer-panel .accept-btn {
+            margin-top: 18px; width: 100%; background: #3b82f6; color: white; border: none;
+            border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .disclaimer-panel .accept-btn:hover { background: #2563eb; }
+        .disclaimer-panel .accept-btn:active { transform: scale(0.97); }
+        .ad-message { border-left: 3px solid #10b981 !important; background: rgba(16, 185, 129, 0.08) !important; }
+        body.light-theme .ad-message { background: rgba(16, 185, 129, 0.12) !important; }
+        .memory-item { font-size: 12px; padding: 6px 8px; background: #0f172a; border-radius: 6px; margin-bottom: 4px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        body.light-theme .memory-item { background: #e2e8f0; color: #475569; }
+        .memory-item button { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px; }
+
         /* ===== AYARLAR ===== */
         .settings-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 500; backdrop-filter: blur(4px); }
         .settings-overlay.active { display: flex; align-items: center; justify-content: center; }
@@ -391,6 +444,18 @@
     </style>
 </head>
 <body class="theme-transition">
+
+    <!-- UYARI / DISCLAIMER -->
+    <div id="disclaimerOverlay" class="disclaimer-overlay" role="dialog" aria-modal="true" aria-label="Önemli uyarı">
+        <div class="disclaimer-panel">
+            <div class="icon"><i class="fas fa-shield-alt"></i></div>
+            <h2>Önemli Uyarı</h2>
+            <p><strong>MSZ AI hâlâ tasarım ve geliştirme aşamasındadır.</strong> Hatalar, eksik özellikler veya beklenmedik davranışlar görülebilir.</p>
+            <p>Mesajlarınız yanıt üretmek için üçüncü taraf bir servise (Pollinations) gönderilir. <strong>Kişisel bilgilerinizi, şifrelerinizi, özel veya gizli içerikleri paylaşmayın.</strong></p>
+            <p>Sohbet geçmişi yalnızca bu tarayıcıda saklanır. Devam ederek bu uyarıyı kabul etmiş olursunuz.</p>
+            <button class="accept-btn" onclick="acceptDisclaimer()">Anladım, Devam Et</button>
+        </div>
+    </div>
 
     <!-- GÖRSEL MODALI -->
     <div id="imageModal" class="image-modal-overlay" onclick="closeImageModal()" role="dialog" aria-modal="true" aria-label="Görsel önizleme">
@@ -539,7 +604,17 @@
 
             <div class="settings-section">
                 <div class="settings-label">Gizlilik</div>
-                <p class="privacy-note">Mesajların ve Canvas'a yazdığın kodlar, yanıt üretilebilmesi için üçüncü taraf bir servise (Pollinations) gönderilir. Kişisel bilgi, şifre veya gizli içerik paylaşma. Sohbet geçmişin yalnızca bu tarayıcıda saklanır.</p>
+                <p class="privacy-note">Mesajların ve Canvas'a yazdığın kodlar, yanıt üretilebilmesi için üçüncü taraf bir servise (Pollinations) gönderilir. Kişisel bilgi, şifre veya gizli içerik paylaşma. Sohbet geçmişi ve kalıcı bellek notları yalnızca bu tarayıcıda saklanır.</p>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-label">Kalıcı Bellek (Yerel)</div>
+                <p class="privacy-note" style="margin-bottom:8px;">Yeni sohbetlerde bile hatırlanan kısa notlar. Sadece bu tarayıcıda tutulur.</p>
+                <div id="persistMemoryList" style="max-height:120px; overflow-y:auto; margin-bottom:8px;"></div>
+                <div style="display:flex; gap:6px;">
+                    <button type="button" class="mini-btn" style="flex:1; background:#334155;" onclick="clearPersistMemory()">Belleği Temizle</button>
+                    <button type="button" class="mini-btn" style="flex:1; background:#3b82f6; color:#fff;" onclick="promptAddMemory()">Not Ekle</button>
+                </div>
             </div>
 
             <div class="settings-section">
@@ -574,7 +649,7 @@
                     <img src="favicon.png" alt="MSZ AI" class="w-12 h-12 rounded-xl" />
                 </div>
                 <p class="text-white font-bold text-xl mb-1">MSZ AI</p>
-                <span class="sidebar-version">v14.0</span>
+                <span class="sidebar-version">v14.1</span>
                 <p class="text-slate-400 text-xs mt-2">⚡ 4 Mod · Ücretsiz</p>
             </div>
             <hr class="border-slate-700 my-4">
@@ -589,14 +664,14 @@
             <hr class="border-slate-700 my-4">
 
             <div>
-                <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">✨ Yeni Özellikler (v14)</p>
+                <p class="text-slate-400 text-xs uppercase tracking-wider mb-2">✨ Yeni Özellikler (v14.1)</p>
                 <div id="featureList">
-                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Canlı yazan (streaming) yanıtlar</span></div>
-                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Markdown + kod bloğu kopyalama</span></div>
-                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Gerçek Vikipedi araştırması</span></div>
-                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Durdur / yeniden oluştur / düzenle</span></div>
-                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Canvas: konsol, satır no, cihaz boyutları</span></div>
-                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Günlük görsel limiti sayacı</span></div>
+                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Başlangıç güvenlik uyarı ekranı</span></div>
+                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Yerel kalıcı bellek (yeni sohbetlerde hatırlar)</span></div>
+                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Her 5 mesajda soft reklam (MSZ Medya / CengO)</span></div>
+                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Güçlendirilmiş animasyonlar</span></div>
+                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Canlı yazan yanıtlar + Markdown</span></div>
+                    <div class="sidebar-feature-item"><i class="fas fa-check-circle text-green-500"></i><span>Canvas + Vikipedi + Görsel limiti</span></div>
                 </div>
             </div>
 
@@ -625,7 +700,7 @@
             </div>
             <div>
                 <h1 class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
-                    MSZ AI <span class="text-blue-400 text-xs font-normal">v14.0</span>
+                    MSZ AI <span class="text-blue-400 text-xs font-normal">v14.1</span>
                     <img src="https://upload.wikimedia.org/wikipedia/commons/b/b4/Flag_of_Turkey.svg" alt="Türk bayrağı" class="bayrak bayrak-sm" loading="lazy" title="Türk yapımı 🇹🇷" />
                 </h1>
             </div>
@@ -649,6 +724,7 @@
             <div class="hint-item" onclick="insertCmd('/clear')"><b>/clear</b> – Sohbeti temizle</div>
             <div class="hint-item" onclick="insertCmd('/save')"><b>/save</b> – Sohbeti JSON olarak indir</div>
             <div class="hint-item" onclick="insertCmd('/forget')"><b>/forget</b> – Bağlamı sıfırla</div>
+            <div class="hint-item" onclick="insertCmd('/remember ')"><b>/remember</b> – Kalıcı belleğe not ekle</div>
         </div>
 
         <div id="modeMenu" class="mode-menu shadow-2xl" role="menu">
@@ -673,7 +749,7 @@
                 </button>
                 <textarea id="userInput" rows="1" autocomplete="off" aria-label="Mesaj" placeholder="Ne araştırmak istersin?"
                 class="flex-1 bg-transparent border-none focus:outline-none p-1.5 text-xs text-white resize-none max-h-28"></textarea>
-                <button id="sendBtn" class="bg-blue-600 hover:bg-blue-500 text-white w-8 h-8 rounded-lg flex items-center justify-center transition-all text-sm" title="Gönder" aria-label="Gönder">
+                <button id="sendBtn" class="bg-blue-600 hover:bg-blue-500 text-white w-8 h-8 rounded-lg flex items-center justify-center transition-all text-sm send-btn-anim btn-press" title="Gönder" aria-label="Gönder">
                     <i class="fas fa-arrow-up"></i>
                 </button>
             </div>
@@ -750,6 +826,118 @@
         }
 
         // ============================================================
+        // UYARI EKRANI + KALICI BELLEK + REKLAM
+        // ============================================================
+        const DISCLAIMER_KEY = 'msz_disclaimer_v1';
+        const PERSIST_KEY = 'msz_persist_mem_v1';
+        const AD_INTERVAL = 5;
+
+        function acceptDisclaimer() {
+            try { localStorage.setItem(DISCLAIMER_KEY, '1'); } catch (e) {}
+            const el = $('disclaimerOverlay');
+            if (el) el.classList.remove('active');
+        }
+        function checkDisclaimer() {
+            try {
+                if (!localStorage.getItem(DISCLAIMER_KEY)) {
+                    const el = $('disclaimerOverlay');
+                    if (el) el.classList.add('active');
+                }
+            } catch (e) {}
+        }
+
+        function loadPersistMemory() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(PERSIST_KEY) || '[]');
+                persistMemory = Array.isArray(raw) ? raw : [];
+            } catch (e) { persistMemory = []; }
+        }
+        function savePersistMemory() {
+            try {
+                localStorage.setItem(PERSIST_KEY, JSON.stringify(persistMemory.slice(-25)));
+            } catch (e) { toast('Bellek kaydedilemedi (depolama dolu).'); }
+        }
+        function addToPersistMemory(text) {
+            const t = String(text || '').trim().slice(0, 220);
+            if (t.length < 3) return false;
+            // aynı notu tekrar ekleme
+            if (persistMemory.some(m => m.text === t)) return false;
+            persistMemory.push({ text: t, at: Date.now() });
+            savePersistMemory();
+            renderPersistMemoryList();
+            return true;
+        }
+        function removePersistMemory(idx) {
+            if (idx < 0 || idx >= persistMemory.length) return;
+            persistMemory.splice(idx, 1);
+            savePersistMemory();
+            renderPersistMemoryList();
+        }
+        function clearPersistMemory() {
+            if (!persistMemory.length) { toast('Bellek zaten boş.'); return; }
+            if (!confirm('Tüm kalıcı bellek notlarını silmek istediğine emin misin?')) return;
+            persistMemory = [];
+            savePersistMemory();
+            renderPersistMemoryList();
+            toast('Kalıcı bellek temizlendi.');
+        }
+        function promptAddMemory() {
+            const t = prompt('Kalıcı belleğe eklenecek kısa not (yeni sohbetlerde hatırlanır):');
+            if (t && addToPersistMemory(t)) toast('Not belleğe eklendi. 🧠');
+            else if (t) toast('Not eklenemedi veya zaten var.');
+        }
+        function renderPersistMemoryList() {
+            const box = $('persistMemoryList');
+            if (!box) return;
+            if (!persistMemory.length) {
+                box.innerHTML = '<div style="font-size:11px;color:#64748b;padding:6px 0;">Henüz not yok. /remember komutu veya buradan ekleyebilirsin.</div>';
+                return;
+            }
+            box.innerHTML = '';
+            persistMemory.slice().reverse().forEach((m, revIdx) => {
+                const realIdx = persistMemory.length - 1 - revIdx;
+                const div = document.createElement('div');
+                div.className = 'memory-item';
+                const span = document.createElement('span');
+                span.textContent = m.text;
+                span.style.flex = '1';
+                span.style.overflow = 'hidden';
+                span.style.textOverflow = 'ellipsis';
+                span.style.whiteSpace = 'nowrap';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerHTML = '<i class="fas fa-trash"></i>';
+                btn.title = 'Sil';
+                btn.onclick = () => removePersistMemory(realIdx);
+                div.append(span, btn);
+                box.appendChild(div);
+            });
+        }
+
+        function getPersistSystemNote() {
+            if (!persistMemory.length) return '';
+            const lines = persistMemory.slice(-10).map(m => '- ' + m.text).join('\n');
+            return `\n\nKullanıcının kalıcı bellek notları (önceki sohbetlerden, sadece bu tarayıcıda saklanır):\n${lines}\nBu notları dikkate al, doğal şekilde kullan, gereksiz yere tekrar etme.`;
+        }
+
+        function maybeInjectAd() {
+            userMsgCount++;
+            if (userMsgCount % AD_INTERVAL !== 0) return;
+            const ads = [
+                `🚀 <strong>MSZ Medya</strong> ve <strong>CengO</strong>’yu denedin mi?<br>
+                İçerik paylaş, sohbet et, keşfet — tamamen ücretsiz.<br>
+                <a href="https://burak-code.github.io/msz-medya/" target="_blank" rel="noopener" style="color:#34d399;font-weight:600;">MSZ Medya →</a>
+                &nbsp;·&nbsp;
+                <a href="https://burak-code.github.io/cengo/" target="_blank" rel="noopener" style="color:#34d399;font-weight:600;">CengO →</a>`,
+                `💡 <strong>Burak_msz’in diğer projeleri:</strong><br>
+                <a href="https://burak-code.github.io/msz-medya/" target="_blank" rel="noopener" style="color:#34d399;">MSZ Medya</a> — medya platformu<br>
+                <a href="https://burak-code.github.io/cengo/" target="_blank" rel="noopener" style="color:#34d399;">CengO</a> — sohbet sitesi`
+            ];
+            const text = ads[Math.floor(Math.random() * ads.length)];
+            addMsg({ role: 'bot', kind: 'html', sys: true, text, ad: true }, { render: true });
+        }
+
+        // ============================================================
         // DURUM
         // ============================================================
         const chatBox = $('chatBox'), userInput = $('userInput'), sendBtn = $('sendBtn'), worldBtn = $('worldBtn');
@@ -765,6 +953,8 @@
         let isLoading = false;
         let abortCtrl = null;
         let replyTo = null;
+        let userMsgCount = 0;          // reklam sayacı
+        let persistMemory = [];       // kalıcı yerel bellek
 
         // ============================================================
         // HABERLER
@@ -772,8 +962,8 @@
         const NEWS_DATA = [
             {
                 id: 1,
-                title: "MSZ AI v14.0 Yayında!",
-                description: "Canlı yazan yanıtlar, Markdown desteği, gerçek Vikipedi araştırması, durdur/yeniden oluştur, gelişmiş Canvas (konsol, satır numaraları, cihaz boyutları) ve çok daha fazlası!",
+                title: "MSZ AI v14.1 Yayında!",
+                description: "Uyarı ekranı, her 5 mesajda soft reklam, güçlendirilmiş animasyonlar, yeni sohbetlerde bile çalışan yerel bellek sistemi ve daha fazlası!",
                 image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80",
                 links: [{ text: "Web Sitesi", url: "https://burak-code.github.io/msz/" }]
             }
@@ -852,9 +1042,10 @@ KURALLAR:
         // ============================================================
         async function aiRequest(messages, opts = {}) {
             const url = 'https://text.pollinations.ai/openai';
+            const persistNote = getPersistSystemNote();
             const system = opts.raw
-                ? (opts.system || IDENTITY_PROMPT)
-                : (opts.system ? IDENTITY_PROMPT + '\n\n' + opts.system : IDENTITY_PROMPT);
+                ? ((opts.system || IDENTITY_PROMPT) + persistNote)
+                : ((opts.system ? IDENTITY_PROMPT + '\n\n' + opts.system : IDENTITY_PROMPT) + persistNote);
             const maxRetries = opts.retries ?? 2;
             const idleMs = opts.timeout || 90000;
             let text = '', finish = null, lastErr = null;
@@ -1161,6 +1352,7 @@ KURALLAR:
                 case 'html':
                     body.classList.add('md');
                     body.innerHTML = DOMPurify.sanitize(msg.text);
+                    if (msg.ad) bubble.classList.add('ad-message');
                     break;
                 case 'image': body.appendChild(buildImageCard(msg)); break;
                 case 'code': body.appendChild(buildCodeCard(msg)); break;
@@ -1348,7 +1540,7 @@ KURALLAR:
                 <div class="flex flex-col gap-2 max-w-[85%] message-appear">
                     <div class="bg-slate-800 p-4 rounded-2xl rounded-tl-none border border-slate-700">
                         <p class="msg-body leading-relaxed">
-                            Merhaba! Ben <strong>MSZ AI</strong> (v14.0).<br><br>
+                            Merhaba! Ben <strong>MSZ AI</strong> (v14.1).<br><br>
                             Beni <strong>Burak_msz</strong> <strong>tasarladı</strong> — AÖF Web Tasarım okuyan 19 yaşında Türk bir web tasarımcısı. 🇹🇷<br>
                             📰 Sol menüdeki <strong>MSZ AI Haberleri!</strong> bölümünden son güncellemeleri okuyabilirsin.<br><br>
                             🚀 <strong>Burak_msz'in projeleri:</strong><br>
@@ -1359,6 +1551,7 @@ KURALLAR:
                             • <strong>Görsel</strong> — 560x560 görseller (günde 10)<br>
                             • <strong>Sohbet</strong> — Yapay zekâ ile akıllı sohbet<br>
                             • <strong>Canvas</strong> — kodu tam burada sohbette yaz!<br><br>
+                            ✨ <strong>v14.1 yenilikleri:</strong> Uyarı ekranı, soft reklamlar, daha akıcı animasyonlar, yeni sohbetlerde bile hatırlayan yerel bellek.<br><br>
                             📌 Mod değiştirmek için <strong>🌐 simgesine</strong> tıkla.<br>
                             💡 Komutları görmek için <code>/help</code> yaz.<br>
                             🔒 Mesajların yanıt üretmek için üçüncü taraf bir servise gönderilir; gizli bilgi paylaşma.
@@ -1889,7 +2082,11 @@ KURALLAR:
             animToggleSettings.classList.toggle('active', S.animations);
             animToggleSettings.setAttribute('aria-checked', String(S.animations));
         }
-        function openSettings() { applySettings(); $('settingsOverlay').classList.add('active'); }
+        function openSettings() {
+            applySettings();
+            renderPersistMemoryList();
+            $('settingsOverlay').classList.add('active');
+        }
         function closeSettings() { $('settingsOverlay').classList.remove('active'); }
         function saveSettings() {
             S.fontFamily = fontFamilySelect.value;
@@ -2025,13 +2222,24 @@ KURALLAR:
             const note = html => addMsg({ role: 'bot', kind: 'html', sys: true, text: html });
             switch (cmd) {
                 case '/help':
-                    note('<strong>Komutlar</strong><br>/help – bu listeyi göster<br>/edit – arayüz öğelerini sürükleyerek taşı<br>/exit_edit – düzenleme modundan çık<br>/restart – arayüz konumlarını sıfırla<br>/clear – sohbeti temizle<br>/save – sohbeti JSON olarak indir<br>/forget – önceki konuşmaları bağlamdan çıkar');
+                    note('<strong>Komutlar</strong><br>/help – bu listeyi göster<br>/edit – arayüz öğelerini sürükleyerek taşı<br>/exit_edit – düzenleme modundan çık<br>/restart – arayüz konumlarını sıfırla<br>/clear – sohbeti temizle<br>/save – sohbeti JSON olarak indir<br>/forget – önceki konuşmaları bağlamdan çıkar<br>/remember &lt;not&gt; – kalıcı belleğe not ekle (yeni sohbetlerde hatırlanır)');
                     break;
                 case '/clear': clearHistory(); break;
                 case '/save': saveChatFile(); note('Sohbet <strong>msz-ai-sohbet.json</strong> olarak kaydedildi.'); break;
                 case '/forget': {
-                    note('Tamamdır — şu ana kadar konuştuklarımızı unuttum. Mesajların ekranda kalıyor.');
+                    note('Tamamdır — şu ana kadar konuştuklarımızı unuttum. Mesajların ekranda kalıyor. (Kalıcı bellek notları silinmedi)');
                     const s = getSession(); s.forgetIndex = s.messages.length; saveSessions();
+                    break;
+                }
+                case '/remember': {
+                    const fact = raw.replace(/^\/remember\s*/i, '').trim();
+                    if (!fact) {
+                        note('Kullanım: <code>/remember Kısa bir not yaz</code><br>Örnek: <code>/remember Ben web tasarım öğrencisiyim</code>');
+                    } else if (addToPersistMemory(fact)) {
+                        note('✅ Not kalıcı belleğe eklendi. Yeni sohbetlerde de hatırlanacak.<br><em>“' + escapeHtml(fact.slice(0, 80)) + (fact.length > 80 ? '…' : '') + '”</em>');
+                    } else {
+                        note('Not eklenemedi (çok kısa veya zaten var).');
+                    }
                     break;
                 }
                 case '/edit': setEditMode(true); note('Düzenleme modu açık. Herhangi bir bloğu sürükleyerek taşıyabilirsin. İşin bitince <strong>/exit_edit</strong> yaz.'); break;
@@ -2056,6 +2264,9 @@ KURALLAR:
 
             addMsg({ role: 'user', kind: 'text', text: raw, replyData: ctx, mode: currentMode });
             if (raw.startsWith('/')) { runSlashCommand(raw); return; }
+
+            // Soft reklam sayacı (slash komutları hariç)
+            maybeInjectAd();
 
             const mode = currentMode;
             await runWithLoading(async () => {
@@ -2167,6 +2378,7 @@ KURALLAR:
         // ============================================================
         function init() {
             loadSettings();
+            loadPersistMemory();
             loadSessions();
             renderChat();
             renderHistoryList();
@@ -2178,6 +2390,8 @@ KURALLAR:
             initSwipeToReply();
             updateImageLimitDisplay();
             setMode('search');
+            // Uyarı ekranı en son (diğer her şey hazır olsun)
+            setTimeout(checkDisclaimer, 200);
         }
         init();
     </script>
