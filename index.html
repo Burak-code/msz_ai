@@ -447,7 +447,7 @@
             <p style="font-size:13px; line-height:1.6; color:var(--text-muted); text-align:left; margin:0 0 16px;">
                 Sohbet geçmişi yalnızca bu tarayıcıda saklanır.
             </p>
-            <button class="new-chat-btn" style="padding:11px;" onclick="acceptDisclaimer()">Anladım, Devam Et</button>
+            <button id="disclaimerAcceptBtn" class="new-chat-btn" style="padding:11px; opacity:0.5; cursor:not-allowed;" disabled onclick="acceptDisclaimer()">Anladım, Devam Et (3)</button>
         </div>
     </div>
 
@@ -1162,8 +1162,33 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             }
         ];
 
-        function acceptDisclaimer() { try { localStorage.setItem(DISCLAIMER_KEY, '1'); } catch (e) {} $('disclaimerOverlay')?.classList.remove('active'); }
-        function checkDisclaimer() { try { if (!localStorage.getItem(DISCLAIMER_KEY)) $('disclaimerOverlay')?.classList.add('active'); } catch (e) {} }
+        function acceptDisclaimer() {
+            const btn = $('disclaimerAcceptBtn');
+            if (btn && btn.disabled) return;
+            $('disclaimerOverlay')?.classList.remove('active');
+        }
+        function checkDisclaimer() {
+            const ov = $('disclaimerOverlay'), btn = $('disclaimerAcceptBtn');
+            if (!ov || !btn) return;
+            ov.classList.add('active');
+            let sec = 3;
+            btn.disabled = true;
+            btn.style.opacity = '0.5';
+            btn.style.cursor = 'not-allowed';
+            btn.textContent = `Anladım, Devam Et (${sec})`;
+            const timer = setInterval(() => {
+                sec--;
+                if (sec > 0) {
+                    btn.textContent = `Anladım, Devam Et (${sec})`;
+                } else {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                    btn.textContent = 'Anladım, Devam Et';
+                }
+            }, 1000);
+        }
         function loadPersistMemory() { try { const r = JSON.parse(localStorage.getItem(PERSIST_KEY) || '[]'); persistMemory = Array.isArray(r) ? r : []; } catch (e) { persistMemory = []; } }
         function savePersistMemory() { try { localStorage.setItem(PERSIST_KEY, JSON.stringify(persistMemory.slice(-25))); } catch (e) {} }
         function addToPersistMemory(text) {
