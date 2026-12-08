@@ -876,25 +876,28 @@
         // ============================================================
         let pendingAttachments = []; // { name, isImage, dataUrl?, textContent? }
 
-        function resizeImageDataUrl(file, maxDim = 1024) {
+        // Görseli HER ZAMAN küçültüp JPEG'e çevir (büyük PNG'ler servis sınırını aşıyordu)
+        function loadImageFromDataUrl(dataUrl) {
+            return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = dataUrl; });
+        }
+        async function shrinkDataUrl(dataUrl, maxDim = 800, quality = 0.75) {
+            try {
+                const img = await loadImageFromDataUrl(dataUrl);
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                return canvas.toDataURL('image/jpeg', quality);
+            } catch (e) { return dataUrl; }
+        }
+        function resizeImageDataUrl(file, maxDim = 800) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onerror = reject;
-                reader.onload = () => {
-                    const img = new Image();
-                    img.onerror = () => resolve(reader.result);
-                    img.onload = () => {
-                        let w = img.width, h = img.height;
-                        if (w <= maxDim && h <= maxDim) { resolve(reader.result); return; }
-                        const scale = maxDim / Math.max(w, h);
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.round(w * scale);
-                        canvas.height = Math.round(h * scale);
-                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.85));
-                    };
-                    img.src = reader.result;
-                };
+                reader.onload = () => shrinkDataUrl(reader.result, maxDim, 0.75).then(resolve);
                 reader.readAsDataURL(file);
             });
         }
@@ -938,7 +941,7 @@
                     if (f.size > 250 * 1024) { toast(f.name + ' çok büyük (maks 250 KB).'); continue; }
                     try {
                         const textContent = await f.text();
-                        pendingAttachments.push({ name: f.name, isImage: false, textContent: textContent.slice(0, 15000) });
+                        pendingAttachments.push({ name: f.name, isImage: false, textContent: textContent.slice(0, 8000) });
                     } catch (err) { toast('Dosya okunamadı: ' + f.name); }
                 }
             }
@@ -1781,7 +1784,11 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             }
 
             promptText += extra.userSuffix || '';
-            const imageFiles = attachments.filter(a => a.isImage && a.dataUrl);
+            let imageFiles = attachments.filter(a => a.isImage && a.dataUrl);
+            // Toplam görsel boyutu büyükse (servis 413 veriyor) daha da küçült
+            if (imageFiles.reduce((n, im) => n + im.dataUrl.length, 0) > 500000) {
+                imageFiles = await Promise.all(imageFiles.map(async im => ({ ...im, dataUrl: await shrinkDataUrl(im.dataUrl, 560, 0.6) })));
+            }
             const userContent = imageFiles.length
                 ? [{ type: 'text', text: promptText || 'Bu görseli incele ve açıkla.' }, ...imageFiles.map(im => ({ type: 'image_url', image_url: { url: im.dataUrl } }))]
                 : promptText;
