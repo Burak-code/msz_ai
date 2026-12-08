@@ -3,8 +3,12 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MSZ AI · v14.2</title>
+    <title>MSZ AI · v14.3</title>
     <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
@@ -154,7 +158,7 @@
         .history-item { padding: 8px 10px; border-radius: 8px; margin-bottom: 2px; cursor: pointer; position: relative; }
         .history-item:hover { background: var(--bg-surface-2); }
         .history-item.active { background: var(--accent-soft); color: var(--accent); }
-        .history-item .h-title { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 20px; }
+        .history-item .h-title { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 46px; }
         .history-item .h-meta { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
         .history-item .h-delete {
             position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
@@ -162,6 +166,15 @@
             font-size: 11px; opacity: 0; padding: 4px;
         }
         .history-item:hover .h-delete, .history-item .h-delete:focus-visible { opacity: 1; }
+        .history-item .h-rename {
+            position: absolute; top: 50%; right: 26px; transform: translateY(-50%);
+            background: none; border: none; color: var(--text-muted); cursor: pointer;
+            font-size: 11px; opacity: 0; padding: 4px;
+        }
+        .history-item:hover .h-rename, .history-item .h-rename:focus-visible { opacity: 1; }
+        @media (hover: none) { .history-item .h-delete, .history-item .h-rename { opacity: 0.75; } }
+        #historySearch { width: 100%; margin: 0 0 8px; padding: 7px 10px; font-size: 12px; border-radius: 8px; background: var(--bg-app); color: var(--text-main); border: 1px solid var(--border-strong); outline: none; }
+        #historySearch:focus { border-color: var(--accent); }
         .history-empty { text-align: center; color: var(--text-dim); font-size: 12px; padding: 18px 10px; }
 
         .sidebar-bottom { padding: 10px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 2px; }
@@ -188,6 +201,22 @@
             display: flex; flex-direction: column; align-items: center;
         }
         .chat-inner { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 22px; }
+
+        /* KARŞILAMA / ÖRNEK SORULAR */
+        .welcome-box { width: 100%; margin-top: 10vh; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+        .welcome-title { font-size: 26px; font-weight: 700; margin: 0; }
+        .welcome-sub { font-size: 14px; color: var(--text-muted); margin: 0; }
+        .welcome-chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 560px; }
+        .welcome-chip {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 16px; border-radius: 14px;
+            background: transparent; color: var(--text-main);
+            border: 1px solid var(--border-strong);
+            font-size: 14px; cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+        }
+        .welcome-chip:hover { background: var(--bg-surface-2); border-color: var(--accent); }
+        .welcome-chip:active { transform: scale(0.97); }
 
         /* ALT GİRİŞ ALANI — ÇERÇEVE / BODY YOK */
         .composer-dock {
@@ -219,8 +248,13 @@
 
         .composer-input-row {
             display: flex; align-items: center; justify-content: center; gap: 12px;
-            background: transparent; border: none; padding: 0;
+            background: transparent;
+            border: 1px solid var(--border-strong);
+            border-radius: 18px;
+            padding: 6px 8px 6px 18px;
+            transition: border-color 0.15s ease;
         }
+        .composer-input-row:focus-within { border-color: #6b7280; }
         #userInput {
             flex: 1; background: transparent; color: var(--text-main);
             border: none; outline: none; text-align: center;
@@ -447,7 +481,7 @@
             <p style="font-size:13px; line-height:1.6; color:var(--text-muted); text-align:left; margin:0 0 16px;">
                 Sohbet geçmişi yalnızca bu tarayıcıda saklanır.
             </p>
-            <button id="disclaimerAcceptBtn" class="new-chat-btn" style="padding:11px; opacity:0.5; cursor:not-allowed;" disabled onclick="acceptDisclaimer()">Anladım, Devam Et (3)</button>
+            <button class="new-chat-btn" style="padding:11px;" onclick="acceptDisclaimer()">Anladım, Devam Et</button>
         </div>
     </div>
 
@@ -640,7 +674,7 @@
             <div class="brand-row">
                 <div class="brand-left">
                     <img src="favicon.png" alt="MSZ AI Logo" class="brand-logo" />
-                    <span class="font-bold text-sm">MSZ AI <span style="font-size:10.5px; color:var(--text-dim); font-weight:500;">v14.2</span></span>
+                    <span class="font-bold text-sm">MSZ AI <span style="font-size:10.5px; color:var(--text-dim); font-weight:500;">v14.3</span></span>
                 </div>
                 <button class="icon-btn" onclick="toggleSidebar()" title="Kapat" aria-label="Menüyü kapat"><i class="fas fa-times"></i></button>
             </div>
@@ -674,6 +708,7 @@
 
         <div class="sidebar-history">
             <div class="sidebar-section-title">Sohbetler</div>
+            <input id="historySearch" type="search" placeholder="Sohbetlerde ara…" aria-label="Sohbetlerde ara" autocomplete="off" />
             <div id="historyList"></div>
         </div>
 
@@ -1097,7 +1132,7 @@
         // ============================================================
         // SİSTEM İSTEMLERİ
         // ============================================================
-        const IDENTITY_PROMPT = `Sen MSZ AI (v14.2)'sin — Burak_msz tarafından tasarlanmış, yardımsever, zeki ve modern bir Türk yapay zekâ asistanısın.
+        const IDENTITY_PROMPT = `Sen MSZ AI (v14.3)'sin — Burak_msz tarafından tasarlanmış, yardımsever, zeki ve modern bir Türk yapay zekâ asistanısın.
 
 KİMLİK VE PROJE BİLGİLERİ (Sorulduğunda bunları doğal ve samimi şekilde kullan):
 - Tasarımcın: Burak_msz (19 yaşında, AÖF Web Tasarım bölümünde okuyan Türk bir web tasarımcısı).
@@ -1155,40 +1190,15 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         const NEWS_DATA = [
             {
                 id: 2,
-                title: "MSZ AI v14.2 — Ultra Sade Arayüz",
-                description: "Bomboş başlangıç ekranı, neon mavi Gönder tuşu, sol alt logodan dosya/foto ekleme, kullanım limiti göstergesi, yazım animasyonu, KaTeX matematik ve gelişmiş kodlama!",
+                title: "MSZ AI v14.3 — Daha Sağlam, Daha Akıllı",
+                description: "Yedek model zinciri, kaynaklı araştırma modu, uzun sohbet özeti, canvas'ta yama modu, sohbet araması, yeniden adlandırma, otomatik başlık ve PWA desteği!",
                 image: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80",
                 links: [{ text: "Web Sitesi", url: "https://burak-code.github.io/msz/" }]
             }
         ];
 
-        function acceptDisclaimer() {
-            const btn = $('disclaimerAcceptBtn');
-            if (btn && btn.disabled) return;
-            $('disclaimerOverlay')?.classList.remove('active');
-        }
-        function checkDisclaimer() {
-            const ov = $('disclaimerOverlay'), btn = $('disclaimerAcceptBtn');
-            if (!ov || !btn) return;
-            ov.classList.add('active');
-            let sec = 3;
-            btn.disabled = true;
-            btn.style.opacity = '0.5';
-            btn.style.cursor = 'not-allowed';
-            btn.textContent = `Anladım, Devam Et (${sec})`;
-            const timer = setInterval(() => {
-                sec--;
-                if (sec > 0) {
-                    btn.textContent = `Anladım, Devam Et (${sec})`;
-                } else {
-                    clearInterval(timer);
-                    btn.disabled = false;
-                    btn.style.opacity = '1';
-                    btn.style.cursor = 'pointer';
-                    btn.textContent = 'Anladım, Devam Et';
-                }
-            }, 1000);
-        }
+        function acceptDisclaimer() { try { localStorage.setItem(DISCLAIMER_KEY, '1'); } catch (e) {} $('disclaimerOverlay')?.classList.remove('active'); }
+        function checkDisclaimer() { try { if (!localStorage.getItem(DISCLAIMER_KEY)) $('disclaimerOverlay')?.classList.add('active'); } catch (e) {} }
         function loadPersistMemory() { try { const r = JSON.parse(localStorage.getItem(PERSIST_KEY) || '[]'); persistMemory = Array.isArray(r) ? r : []; } catch (e) { persistMemory = []; } }
         function savePersistMemory() { try { localStorage.setItem(PERSIST_KEY, JSON.stringify(persistMemory.slice(-25))); } catch (e) {} }
         function addToPersistMemory(text) {
@@ -1230,75 +1240,92 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         // ============================================================
         // POLLINATIONS API
         // ============================================================
+        const DEFAULT_MODELS = ['openai', 'mistral', 'llama'];
         async function aiRequest(messages, opts = {}) {
             const url = 'https://text.pollinations.ai/openai';
-            const persistNote = getPersistSystemNote();
+            const persistNote = opts.noPersist ? '' : getPersistSystemNote();
             const baseSystem = opts.raw ? (opts.system || IDENTITY_PROMPT) : (opts.system ? IDENTITY_PROMPT + '\n\n' + opts.system : IDENTITY_PROMPT);
             const system = baseSystem + persistNote;
             const maxRetries = opts.retries ?? 2, idleMs = opts.timeout || 90000;
+            const models = (opts.models && opts.models.length) ? opts.models : DEFAULT_MODELS;
             let text = '', finish = null, lastErr = null;
 
-            consumeUsage();
+            if (!opts.noUsage) consumeUsage();
 
-            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            for (let mi = 0; mi < models.length; mi++) {
+                const model = models[mi], isLast = mi === models.length - 1;
                 if (opts.signal?.aborted) return { text, finish: 'abort', error: null };
-                const ctrl = new AbortController();
-                const onAbort = () => ctrl.abort();
-                opts.signal?.addEventListener('abort', onAbort, { once: true });
-                let timedOut = false, idle;
-                const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => { timedOut = true; ctrl.abort(); }, idleMs); };
-                try {
-                    resetIdle();
-                    const body = { model: 'openai', stream: true, messages: [{ role: 'system', content: system }, ...messages] };
-                    if (opts.maxTokens) body.max_tokens = opts.maxTokens;
-                    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-                    if (!res.ok) {
-                        lastErr = { status: res.status };
-                        if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) { await sleep(1200 * 2 ** attempt, opts.signal); continue; }
-                        return { text, finish: 'error', error: lastErr };
-                    }
-                    const ct = res.headers.get('content-type') || '';
-                    if (ct.includes('application/json')) {
-                        const data = await res.json();
-                        const c = data.choices?.[0]; const t = c?.message?.content || '';
-                        if (t) { text += t; opts.onDelta?.(t); }
-                        return { text, finish: c?.finish_reason || 'stop', error: null };
-                    }
-                    const reader = res.body.getReader(), dec = new TextDecoder();
-                    let buf = '';
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-                        resetIdle();
-                        buf += dec.decode(value, { stream: true });
-                        let idx;
-                        while ((idx = buf.indexOf('\n')) >= 0) {
-                            const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
-                            if (!line.startsWith('data:')) continue;
-                            const payload = line.slice(5).trim();
-                            if (!payload || payload === '[DONE]') continue;
-                            try {
-                                const j = JSON.parse(payload), ch = j.choices?.[0], d = ch?.delta?.content;
-                                if (d) { text += d; opts.onDelta?.(d); }
-                                if (ch?.finish_reason) finish = ch.finish_reason;
-                            } catch (e) {}
-                        }
-                    }
-                    return { text, finish: finish || 'stop', error: null };
-                } catch (e) {
+                if (mi > 0) toast('Ana model yanıt vermedi, yedek model deneniyor…');
+                const retries = mi === 0 ? maxRetries : Math.min(maxRetries, 1);
+
+                for (let attempt = 0; attempt <= retries; attempt++) {
                     if (opts.signal?.aborted) return { text, finish: 'abort', error: null };
-                    lastErr = { network: true, timeout: timedOut };
-                    if (text) return { text, finish: 'error', error: lastErr };
-                    if (attempt < maxRetries) { await sleep(1200 * 2 ** attempt, opts.signal); continue; }
-                } finally {
-                    clearTimeout(idle); opts.signal?.removeEventListener('abort', onAbort);
+                    const ctrl = new AbortController();
+                    const onAbort = () => ctrl.abort();
+                    opts.signal?.addEventListener('abort', onAbort, { once: true });
+                    let timedOut = false, idle;
+                    const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => { timedOut = true; ctrl.abort(); }, idleMs); };
+                    try {
+                        resetIdle();
+                        const body = { model, stream: true, messages: [{ role: 'system', content: system }, ...messages] };
+                        if (opts.maxTokens) body.max_tokens = opts.maxTokens;
+                        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+                        if (!res.ok) {
+                            lastErr = { status: res.status };
+                            if ((res.status === 429 || res.status >= 500) && attempt < retries) { await sleep(1200 * 2 ** attempt, opts.signal); continue; }
+                            break; // bu model olmadı -> sıradaki yedek model
+                        }
+                        const ct = res.headers.get('content-type') || '';
+                        if (ct.includes('application/json')) {
+                            const data = await res.json();
+                            const c = data.choices?.[0]; const t = c?.message?.content || '';
+                            if (t) { text += t; opts.onDelta?.(t); return { text, finish: c?.finish_reason || 'stop', error: null }; }
+                            lastErr = { empty: true };
+                            if (!isLast) break;
+                            return { text, finish: 'stop', error: null };
+                        }
+                        const reader = res.body.getReader(), dec = new TextDecoder();
+                        let buf = '';
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            resetIdle();
+                            buf += dec.decode(value, { stream: true });
+                            let idx;
+                            while ((idx = buf.indexOf('\n')) >= 0) {
+                                const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
+                                if (!line.startsWith('data:')) continue;
+                                const payload = line.slice(5).trim();
+                                if (!payload || payload === '[DONE]') continue;
+                                try {
+                                    const j = JSON.parse(payload), ch = j.choices?.[0], d = ch?.delta?.content;
+                                    if (d) { text += d; opts.onDelta?.(d); }
+                                    if (ch?.finish_reason) finish = ch.finish_reason;
+                                } catch (e) {}
+                            }
+                        }
+                        if (!text.trim() && !isLast) { lastErr = { empty: true }; break; }
+                        return { text, finish: finish || 'stop', error: null };
+                    } catch (e) {
+                        if (opts.signal?.aborted) return { text, finish: 'abort', error: null };
+                        lastErr = { network: true, timeout: timedOut };
+                        if (text) return { text, finish: 'error', error: lastErr };
+                        if (attempt < retries) { await sleep(1200 * 2 ** attempt, opts.signal); continue; }
+                    } finally {
+                        clearTimeout(idle); opts.signal?.removeEventListener('abort', onAbort);
+                    }
                 }
             }
             return { text, finish: 'error', error: lastErr };
         }
         function errText(err) {
-            if (err && err.status === 429) return 'Çok fazla istek gönderildi. Birkaç saniye bekleyip tekrar dene.';
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'İnternet bağlantın yok gibi görünüyor. Bağlantını kontrol edip tekrar dene.';
+            if (err && err.status === 429) return 'Servis şu an çok yoğun (çok fazla istek). Birkaç saniye bekleyip tekrar dene.';
+            if (err && (err.status === 401 || err.status === 403)) return `Servis erişimi reddetti (hata ${err.status}). Biraz sonra tekrar dene.`;
+            if (err && (err.status === 400 || err.status === 413 || err.status === 422)) return `İstek servis tarafından kabul edilmedi (hata ${err.status}). Mesajı veya eklediğin dosyayı kısaltıp tekrar dene.`;
+            if (err && err.status >= 500) return `Yapay zekâ servisi (Pollinations) şu an sorun yaşıyor (hata ${err.status}). Yedek modeller de yanıt vermedi; birkaç dakika sonra tekrar dene.`;
             if (err && err.timeout) return 'Yanıt zaman aşımına uğradı. Lütfen tekrar dene.';
+            if (err && err.empty) return 'Model boş yanıt döndürdü. Soruyu biraz değiştirerek tekrar dene.';
             return 'Şu an yapay zekâ servisine ulaşamadım. Bağlantını kontrol edip tekrar dene.';
         }
 
@@ -1323,9 +1350,18 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         }
         function saveSessions() {
             chatSessions = chatSessions.slice(-50);
+            let evicted = 0;
             for (let i = 0; i < 8; i++) {
-                try { localStorage.setItem(SESSIONS_KEY, JSON.stringify(chatSessions)); return true; }
-                catch (e) { const idx = chatSessions.findIndex(s => s.id !== currentSessionId); if (idx === -1) break; chatSessions.splice(idx, 1); }
+                try {
+                    // Görsel (dataUrl) ve dosya içeriklerini localStorage'a yazma: kota hızla dolar
+                    localStorage.setItem(SESSIONS_KEY, JSON.stringify(chatSessions, (k, v) => (k === 'dataUrl' || k === 'textContent') ? undefined : v));
+                    if (evicted) toast(`Depolama doldu: ${evicted} eski sohbet silindi.`);
+                    return true;
+                } catch (e) {
+                    const idx = chatSessions.findIndex(s => s.id !== currentSessionId);
+                    if (idx === -1) break;
+                    chatSessions.splice(idx, 1); evicted++;
+                }
             }
             return false;
         }
@@ -1359,9 +1395,9 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             return render ? appendRendered(msg) : null;
         }
 
-        const MEMORY_LIMIT = 14;
-        function buildMemory() {
-            const s = getSession(), out = [], msgs = s.messages;
+        const MEMORY_LIMIT = 16; // son 8 soru-cevap çifti ham gider, öncesi özetlenir
+        function allMemory(s) {
+            const out = [], msgs = s.messages;
             for (let i = s.forgetIndex || 0; i < msgs.length - 1; i++) {
                 const m = msgs[i];
                 if (m.role !== 'user' || m.kind !== 'text' || m.text.startsWith('/')) continue;
@@ -1375,7 +1411,51 @@ KODLAMA UZMANLIĞI MODU AKTİF:
                     }
                 }
             }
-            return out.slice(-MEMORY_LIMIT);
+            return out;
+        }
+        function checkSummaryValid(s, total) {
+            // Mesaj düzenlenip/silindiyse özet artık geçersiz olabilir
+            if ((s.summaryCount || 0) > Math.max(0, total - MEMORY_LIMIT)) { s.summary = ''; s.summaryCount = 0; }
+        }
+        function buildMemory() {
+            const s = getSession(), all = allMemory(s);
+            checkSummaryValid(s, all.length);
+            return all.slice(-MEMORY_LIMIT);
+        }
+        function getSummaryNote() {
+            const s = getSession();
+            return s && s.summary ? `\n\nBu sohbetin önceki bölümlerinin özeti (bağlam için kullan, kullanıcıya tekrar anlatma):\n${s.summary}` : '';
+        }
+        let summarizing = false;
+        async function maybeSummarize() {
+            const s = getSession(); if (!s || summarizing) return;
+            const all = allMemory(s); checkSummaryValid(s, all.length);
+            const upTo = all.length - MEMORY_LIMIT, done = s.summaryCount || 0;
+            if (upTo - done < 8) return; // en az 4 yeni soru-cevap çifti birikince özetle
+            const chunk = all.slice(done, upTo), sid = s.id;
+            summarizing = true;
+            try {
+                const transcript = chunk.map(m => (m.role === 'user' ? 'Kullanıcı: ' : 'Asistan: ') + String(m.content).slice(0, 700)).join('\n');
+                const prompt = `${s.summary ? 'Önceki özet:\n' + s.summary + '\n\n' : ''}Yeni konuşma:\n${transcript}\n\nBunları birleştirip en fazla 8 cümlelik tek bir Türkçe özet yaz. Kullanıcının adı/hedefleri, alınan kararlar, verilen kod veya çözümlerin ana noktaları kalsın. Sadece özeti yaz.`;
+                const r = await aiRequest([{ role: 'user', content: prompt }], { raw: true, system: 'Sen kısa ve doğru özet çıkaran bir asistansın.', maxTokens: 500, retries: 1, noUsage: true, noPersist: true, models: ['openai', 'mistral'], timeout: 45000 });
+                if (r.text && r.text.trim() && r.finish !== 'error') {
+                    const t = chatSessions.find(x => x.id === sid);
+                    if (t) { t.summary = r.text.trim().slice(0, 1500); t.summaryCount = upTo; saveSessions(); }
+                }
+            } catch (e) {} finally { summarizing = false; }
+        }
+        async function autoTitleSession() {
+            const s = getSession(); if (!s || s.titled || s.renamed) return;
+            const users = s.messages.filter(m => m.role === 'user' && m.kind === 'text' && !m.text.startsWith('/'));
+            const bot = s.messages.find(m => m.role === 'bot' && !m.sys && (m.kind === 'text' || m.kind === 'html') && m.text);
+            if (users.length !== 1 || !bot || !users[0].text.trim()) return;
+            s.titled = true; const sid = s.id;
+            try {
+                const r = await aiRequest([{ role: 'user', content: `Bu sohbet için 2-5 kelimelik kısa bir Türkçe başlık yaz. Sadece başlığı yaz; tırnak, nokta veya açıklama ekleme.\n\nKullanıcı: ${users[0].text.slice(0, 300)}\nAsistan: ${plainText(bot).slice(0, 300)}` }], { raw: true, system: 'Sen kısa sohbet başlıkları üreten bir asistansın.', maxTokens: 30, retries: 0, noUsage: true, noPersist: true, models: ['openai'], timeout: 25000 });
+                const t = String(r.text || '').replace(/["“”'`*#.\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+                const target = chatSessions.find(x => x.id === sid);
+                if (target && !target.renamed && t.length >= 3 && r.finish !== 'error') { target.title = t; saveSessions(); renderHistoryList(); }
+            } catch (e) {}
         }
         function plainText(msg) {
             switch (msg.kind) {
@@ -1394,15 +1474,38 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         function isNearBottom() { return mainContainer.scrollHeight - mainContainer.scrollTop - mainContainer.clientHeight < 140; }
         function scrollBottom(force = true) { if (force || isNearBottom()) mainContainer.scrollTop = mainContainer.scrollHeight; }
 
+        const WELCOME_SUGGESTIONS = [
+            { icon: '💻', label: 'Kod yazalım mı?', mode: 'canvas', text: 'Benim için şu kodu yazar mısın: ' },
+            { icon: '🧮', label: 'Matematik sorusu?', mode: 'math', text: 'Benim için şu matematik sorusunu çözer misin: ' },
+            { icon: '🔎', label: 'Bir şey araştır', mode: 'search', text: 'Benim için şunu araştırır mısın: ' },
+            { icon: '🎨', label: 'Görsel oluştur', mode: 'image', text: 'Benim için şu görseli yapar mısın: ' }
+        ];
+        function buildWelcome() {
+            const box = document.createElement('div'); box.id = 'welcomeBox'; box.className = 'welcome-box';
+            box.innerHTML = '<h1 class="welcome-title">Merhaba, ben MSZ AI 👋</h1><p class="welcome-sub">Bir şey sor ya da aşağıdan birini seç:</p>';
+            const chips = document.createElement('div'); chips.className = 'welcome-chips';
+            WELCOME_SUGGESTIONS.forEach(sg => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'welcome-chip';
+                b.textContent = sg.icon + ' ' + sg.label;
+                b.onclick = () => {
+                    if (isLoading) return;
+                    setMode(sg.mode); userInput.value = sg.text; autoGrow(); userInput.focus(); userInput.setSelectionRange(sg.text.length, sg.text.length);
+                };
+                chips.appendChild(b);
+            });
+            box.appendChild(chips);
+            return box;
+        }
         function renderChat() {
             chatBox.innerHTML = '';
             const s = getSession();
-            if (!s || !s.messages.length) return;
+            if (!s || !s.messages.length) { chatBox.appendChild(buildWelcome()); return; }
             s.messages.forEach(m => chatBox.appendChild(renderMessage(m)));
             scrollBottom(true);
         }
         function appendRendered(msg, opts = {}) {
             const w = renderMessage(msg, opts);
+            $('welcomeBox')?.remove();
             chatBox.appendChild(w); scrollBottom(true);
             return w;
         }
@@ -1593,6 +1696,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
 
         function showThinking(label) {
             const w = document.createElement('div');
+            $('welcomeBox')?.remove();
             w.className = 'message-wrapper flex flex-col gap-1 items-start mr-auto w-full';
             w.innerHTML = '<div class="message-bubble msg-bot-plain"><div class="typing-indicator"><div class="typing-dots"><span></span><span></span><span></span></div><span class="think-label"></span></div></div>';
             w.querySelector('.think-label').textContent = label;
@@ -1657,7 +1761,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             return /(\d\s*[\+\-\*\/\^=]\s*\d|türev|integral|limit|matris|denklem|kök|logaritma|sin|cos|tan|pisagor|olasılık|kod|python|javascript|html|css|c\+\+|java|sql|algoritma|fonksiyon)/i.test(text);
         }
 
-        async function answerWithAI(userText, ctxText, mode = currentMode, attachments = []) {
+        async function answerWithAI(userText, ctxText, mode = currentMode, attachments = [], extra = {}) {
             const memory = buildMemory();
             let promptText = ctxText ? `(Önceki mesajına yanıt olarak: "${ctxText}")\n\n` + userText : userText;
 
@@ -1667,6 +1771,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
                 promptText += '\n\nEklenen dosyalar:\n' + textFiles.map(f => `--- ${f.name} ---\n\`\`\`\n${f.textContent}\n\`\`\``).join('\n\n');
             }
 
+            promptText += extra.userSuffix || '';
             const imageFiles = attachments.filter(a => a.isImage && a.dataUrl);
             const userContent = imageFiles.length
                 ? [{ type: 'text', text: promptText || 'Bu görseli incele ve açıkla.' }, ...imageFiles.map(im => ({ type: 'image_url', image_url: { url: im.dataUrl } }))]
@@ -1681,11 +1786,15 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             else if (looksLikeMathOrCode(userText)) systemAddon = MATH_SYSTEM_ADDON + '\n' + CODE_CHAT_ADDON;
             else systemAddon = CODE_CHAT_ADDON;
 
+            if (extra.systemAddon) systemAddon = extra.systemAddon;
+            systemAddon += getSummaryNote();
+
             let raf = 0;
             const paint = () => { raf = 0; setMarkdown(body, msg.text, true); scrollBottom(false); };
 
             const res = await aiRequest([...memory, { role: 'user', content: userContent }], {
                 system: systemAddon,
+                models: extra.models,
                 signal: abortCtrl.signal,
                 onDelta: d => { msg.text += d; if (!raf) raf = requestAnimationFrame(paint); }
             });
@@ -1693,18 +1802,19 @@ KODLAMA UZMANLIĞI MODU AKTİF:
 
             if (!msg.text.trim()) {
                 wrapper.remove();
-                if (res.finish === 'abort') return;
+                if (res.finish === 'abort') return false;
                 addMsg({ role: 'bot', kind: 'html', sys: true, text: errText(res.error) });
-                return;
+                return false;
             }
             if (res.finish === 'error') msg.text += '\n\n⚠️ *Bağlantı kesildi, yanıt yarım kalmış olabilir.*';
             setMarkdown(body, msg.text, false);
             const s = getSession(); s.messages.push(msg); s.updatedAt = Date.now();
             saveSessions(); renderHistoryList(); scrollBottom(false);
+            return true;
         }
 
         async function wikiSearch(raw, signal) {
-            const q = raw.replace(/[?!.]+$/g, '').replace(/\b(nedir|kimdir|nerede|nasıl|ne demek|hakkında bilgi( ver)?|anlat|araştır|what is|who is|tell me about)\b/gi, '').replace(/\s+/g, ' ').trim() || raw;
+            const q = raw.replace(/^\s*benim için[^:]*:\s*/i, '').replace(/[?!.]+$/g, '').replace(/\b(nedir|kimdir|nerede|nasıl|ne demek|hakkında bilgi( ver)?|anlat|araştır|what is|who is|tell me about)\b/gi, '').replace(/\s+/g, ' ').trim() || raw;
             for (const lang of ['tr', 'en']) {
                 try {
                     const sres = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=4&format=json&origin=*`, { signal });
@@ -1724,16 +1834,19 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             return null;
         }
 
+        const SEARCH_SYSTEM_ADDON = `
+ARAŞTIRMA MODU: Güncel ve doğru bilgi ver; web aramanı kullan. Yanıtı kısa başlıklar ve maddelerle düzenle. En sonda "**Kaynaklar:**" başlığı altında kullandığın kaynakları [Başlık](URL) biçiminde listele. Doğrulayamadığın bilgiyi uydurma, belirsizse belirt.`;
         async function answerWithSearch(raw, ctxText, attachments = []) {
-            if (attachments.length || looksLikeMathOrCode(raw) || /^\s*(merhaba|selam|hey|nasılsın|naber)\b/i.test(raw) || /\b(msz|burak|sen kimsin|tasarımcın)\b/i.test(raw)) {
+            if (attachments.length || /^\s*(merhaba|selam|hey|nasılsın|naber)\b/i.test(raw) || /\b(msz|burak|sen kimsin|tasarımcın)\b/i.test(raw)) {
                 await answerWithAI(raw, ctxText, 'chat', attachments); return;
             }
-            const note = showThinking('Vikipedi\'de araştırıyorum…');
-            const r = await wikiSearch(raw, abortCtrl.signal);
+            const note = showThinking('Kaynaklar taranıyor…');
+            const wiki = await wikiSearch(raw, abortCtrl.signal);
             note.remove();
             if (abortCtrl.signal.aborted) return;
-            if (r) { addMsg({ role: 'bot', kind: 'wiki', data: r }); return; }
-            await answerWithAI(raw, ctxText, 'chat', attachments);
+            const wikiCtx = wiki ? `\n\n(Doğrulama için Vikipedi özeti — "${wiki.title}": ${wiki.extract.slice(0, 900)})` : '';
+            const ok = await answerWithAI(raw, ctxText, 'search', attachments, { models: ['searchgpt', 'openai'], systemAddon: SEARCH_SYSTEM_ADDON, userSuffix: wikiCtx });
+            if (wiki && !abortCtrl.signal.aborted) addMsg({ role: 'bot', kind: 'wiki', data: wiki });
         }
 
         const IMG_LIMIT = 10, IMG_KEY = 'msz_img_quota_v1';
@@ -1844,13 +1957,70 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
             if (/<!doctype|<html[\s>]/i.test(code) && !/<\/html>\s*$/i.test(code.trim())) return false;
             return (code.match(/<\/script>/gi) || []).length >= (code.match(/<script\b/gi) || []).length;
         }
+        const CANVAS_PATCH_PROMPT = `Sen Burak_msz tarafından tasarlanmış MSZ AI kıdemli web mühendisisin.
+Kullanıcı mevcut tek dosyalık HTML projesinde değişiklik istiyor. TÜM DOSYAYI YAZMA; sadece değişen yerleri SEARCH/REPLACE blokları olarak ver:
+<<<<<<< SEARCH
+(mevcut koddan BİREBİR kopyalanmış satırlar)
+=======
+(yeni kod)
+>>>>>>> REPLACE
+Kurallar:
+1. SEARCH kısmı mevcut koddan harfi harfine aynı olmalı (boşluk ve girinti dahil) ve dosyada benzersiz olmalı.
+2. Birden fazla yer değişecekse birden fazla blok yaz. Blok dışında en fazla bir cümle açıklama yaz.
+3. Yeni kod eklerken eklenecek yerin etrafındaki birkaç satırı SEARCH'e koy, REPLACE'te onları yeni kodla birlikte yaz.
+4. Sandbox iframe: localStorage/sessionStorage/cookie kullanma.`;
+
+        function parsePatchBlocks(text) {
+            const out = [], re = /<<<<<<<[ \t]*SEARCH[ \t]*\r?\n([\s\S]*?)\r?\n=======[ \t]*\r?\n([\s\S]*?)(?:\r?\n)?>>>>>>>[ \t]*REPLACE/g;
+            let m; while ((m = re.exec(text))) out.push({ search: m[1], replace: m[2] });
+            return out;
+        }
+        function applyPatchBlocks(code, blocks) {
+            let cur = code, applied = 0;
+            for (const b of blocks) {
+                if (!b.search.trim()) return null;
+                let i = cur.indexOf(b.search), len = b.search.length;
+                if (i < 0) {
+                    // boşluk farklarına toleranslı ikinci deneme
+                    const pat = b.search.trim().split(/\s+/).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+                    let m = null; try { m = new RegExp(pat).exec(cur); } catch (e) {}
+                    if (!m) return null;
+                    i = m.index; len = m[0].length;
+                }
+                cur = cur.slice(0, i) + b.replace + cur.slice(i + len);
+                applied++;
+            }
+            return { code: cur, applied };
+        }
+
         async function generateCanvasCode(raw, { signal, onProgress } = {}) {
             const current = getCurrentCode(), earlier = canvasRequests.slice(-10).map((r, i) => `${i + 1}. ${r}`).join('\n');
-            const userMsg = current
+            const fullMsg = current
                 ? `MEVCUT KOD:\n\`\`\`html\n${current}\n\`\`\`\n\n${earlier ? 'Önceki istekler:\n' + earlier + '\n\n' : ''}YENİ İSTEK: ${raw}\n\nMevcut kodu koruyarak yeni isteği uygula ve eksiksiz dosyayı döndür.`
                 : `Bunu TEK, eksiksiz, modern ve çalışan bir HTML dosyası olarak oluştur: ${raw}`;
-            const messages = [{ role: 'user', content: userMsg }]; let full = '';
-            const r = await aiRequest(messages, { system: CANVAS_SYSTEM_PROMPT, raw: true, maxTokens: 12000, signal, timeout: 90000, onDelta: d => { full += d; onProgress && onProgress(extractCode(full)); } });
+            let usageCharged = false;
+
+            // Büyük dosyada önce sadece değişen yerleri iste (hızlı ve hatasız)
+            if (current && current.length > 3500) {
+                const patchMsg = `MEVCUT KOD:\n\`\`\`html\n${current}\n\`\`\`\n\n${earlier ? 'Önceki istekler:\n' + earlier + '\n\n' : ''}YENİ İSTEK: ${raw}\n\nSadece değişen yerleri SEARCH/REPLACE blokları olarak ver.`;
+                const pr = await aiRequest([{ role: 'user', content: patchMsg }], { system: CANVAS_PATCH_PROMPT, raw: true, maxTokens: 8000, signal, timeout: 90000 });
+                if (pr.finish === 'abort') return { aborted: true };
+                usageCharged = true;
+                if (pr.text) {
+                    const blocks = parsePatchBlocks(pr.text);
+                    if (blocks.length) {
+                        const ap = applyPatchBlocks(current, blocks);
+                        if (ap && ap.applied) return { code: ap.code, current, complete: true, patched: ap.applied };
+                    } else {
+                        const maybe = extractCode(pr.text);
+                        if (looksLikeCode(maybe) && isCodeComplete(maybe) && /<\/html>\s*$/i.test(maybe) && maybe.length > current.length * 0.5) return { code: maybe, current, complete: true };
+                    }
+                }
+                // Yama uygulanamadı -> tam dosya moduna düş
+            }
+
+            const messages = [{ role: 'user', content: fullMsg }]; let full = '';
+            const r = await aiRequest(messages, { system: CANVAS_SYSTEM_PROMPT, raw: true, maxTokens: 12000, signal, timeout: 90000, noUsage: usageCharged, onDelta: d => { full += d; onProgress && onProgress(extractCode(full)); } });
             if (r.finish === 'abort') return { aborted: true };
             if (!r.text) return { error: r.error || {} };
             let code = extractCode(r.text);
@@ -1858,7 +2028,7 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
             let finish = r.finish, tries = 0;
             while ((finish === 'length' || !isCodeComplete(code)) && tries < 3) {
                 tries++; let extra = ''; const base = code;
-                const c = await aiRequest([...messages, { role: 'assistant', content: '```html\n' + base }, { role: 'user', content: 'Dosya kesildi. Kaldığın yerden devam et ve sadece kalan kodu yaz.' }], { system: CANVAS_SYSTEM_PROMPT, raw: true, maxTokens: 12000, signal, timeout: 90000, onDelta: d => { extra += d; onProgress && onProgress(base + stripFences(extra)); } });
+                const c = await aiRequest([...messages, { role: 'assistant', content: '```html\n' + base }, { role: 'user', content: 'Dosya kesildi. Kaldığın yerden devam et ve sadece kalan kodu yaz.' }], { system: CANVAS_SYSTEM_PROMPT, raw: true, maxTokens: 12000, signal, timeout: 90000, noUsage: true, onDelta: d => { extra += d; onProgress && onProgress(base + stripFences(extra)); } });
                 if (c.finish === 'abort') return { aborted: true };
                 if (!c.text.trim()) break;
                 code = base + stripFences(c.text); finish = c.finish;
@@ -1887,7 +2057,7 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
                 if (res.error) { setEditorValue(prevEditor); addCanvasMessage(escapeHtml(errText(res.error)), 'ai'); return; }
                 if (res.notCode) { setEditorValue(prevEditor); addCanvasMessage(escapeHtml(res.reply).replace(/\n/g, '<br>'), 'ai'); return; }
                 applyCanvasResult(raw, res); runCanvasCode();
-                addCanvasMessage(res.complete ? 'Kod güncellendi ve Canlı Önizleme\'de çalışıyor.' : '⚠️ Dosya eksik kalmış olabilir.', 'ai');
+                addCanvasMessage(res.patched ? `${res.patched} yerel değişiklik uygulandı (dosyanın geri kalanına dokunulmadı) ve Canlı Önizleme güncellendi.` : (res.complete ? 'Kod güncellendi ve Canlı Önizleme\'de çalışıyor.' : '⚠️ Dosya eksik kalmış olabilir.'), 'ai');
             } catch (e) { if (raf) cancelAnimationFrame(raf); spinner.remove(); setEditorValue(prevEditor); addCanvasMessage('Bir hata oluştu.', 'ai'); }
             finally { setCanvasBusy(false); canvasAbort = null; }
         }
@@ -2003,16 +2173,25 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
 
         function renderHistoryList() {
             const list = $('historyList'); list.innerHTML = '';
-            if (!chatSessions.length) { list.innerHTML = '<div class="history-empty">Henüz sohbet yok.</div>'; return; }
-            [...chatSessions].sort((a, b) => b.updatedAt - a.updatedAt).forEach(s => {
+            const q = (($('historySearch') && $('historySearch').value) || '').trim().toLowerCase();
+            let items = [...chatSessions].sort((a, b) => b.updatedAt - a.updatedAt);
+            if (q) items = items.filter(s => s.title.toLowerCase().includes(q) || s.messages.some(m => { try { return plainText(m).toLowerCase().includes(q); } catch (e) { return false; } }));
+            if (!items.length) { list.innerHTML = `<div class="history-empty">${q ? 'Sonuç bulunamadı.' : 'Henüz sohbet yok.'}</div>`; return; }
+            items.forEach(s => {
                 const item = document.createElement('div');
                 item.className = 'history-item' + (s.id === currentSessionId ? ' active' : ''); item.tabIndex = 0;
                 const date = new Date(s.updatedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
                 const t = document.createElement('div'); t.className = 'h-title'; t.textContent = s.title;
                 const m = document.createElement('div'); m.className = 'h-meta'; m.textContent = date;
-                const del = document.createElement('button'); del.className = 'h-delete'; del.title = 'Sil'; del.innerHTML = '<i class="fas fa-trash"></i>';
+                const ren = document.createElement('button'); ren.className = 'h-rename'; ren.title = 'Yeniden adlandır'; ren.setAttribute('aria-label', 'Yeniden adlandır'); ren.innerHTML = '<i class="fas fa-pen"></i>';
+                ren.onclick = e => {
+                    e.stopPropagation();
+                    const nt = prompt('Sohbet adı:', s.title);
+                    if (nt && nt.trim()) { s.title = nt.trim().slice(0, 60); s.renamed = true; saveSessions(); renderHistoryList(); }
+                };
+                const del = document.createElement('button'); del.className = 'h-delete'; del.title = 'Sil'; del.setAttribute('aria-label', 'Sil'); del.innerHTML = '<i class="fas fa-trash"></i>';
                 del.onclick = e => { e.stopPropagation(); deleteSession(s.id); };
-                item.append(t, m, del);
+                item.append(t, m, ren, del);
                 item.onclick = () => switchToSession(s.id);
                 item.onkeydown = e => { if (e.key === 'Enter') switchToSession(s.id); };
                 list.appendChild(item);
@@ -2070,7 +2249,7 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
                 }
                 case '/clear': clearHistory(); break;
                 case '/save': saveChatFile(); note('Sohbet kaydedildi.'); break;
-                case '/forget': { note('Sohbet bağlamı sıfırlandı.'); const s = getSession(); s.forgetIndex = s.messages.length; saveSessions(); break; }
+                case '/forget': { note('Sohbet bağlamı sıfırlandı.'); const s = getSession(); s.forgetIndex = s.messages.length; s.summary = ''; s.summaryCount = 0; saveSessions(); break; }
                 case '/remember': {
                     const fact = raw.replace(/^\/remember\s*/i, '').trim();
                     if (!fact) note('Kullanım: <code>/remember Kısa bir not</code>');
@@ -2116,6 +2295,8 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
                 else await answerWithAI(raw, ctx ? ctx.text : null, mode, atts);
             });
             maybeInjectAdAfterReply();
+            autoTitleSession();
+            maybeSummarize();
         }
 
         sendBtn.addEventListener('click', () => { if (isLoading) stopGeneration(); else handleAction(); });
@@ -2160,6 +2341,8 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
         function init() {
             loadSettings(); loadPersistMemory(); loadSessions(); renderChat(); renderHistoryList();
             initDrag(); loadLayout(); loadCanvasState(); clearConsole(); initSwipeToReply(); setMode('chat'); updateUsageUI();
+            let hsT; $('historySearch').addEventListener('input', () => { clearTimeout(hsT); hsT = setTimeout(renderHistoryList, 150); });
+            if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
             setTimeout(checkDisclaimer, 200);
         }
         init();
