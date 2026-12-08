@@ -1277,7 +1277,12 @@ KODLAMA UZMANLIĞI MODU AKTİF:
                         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
                         if (!res.ok) {
                             lastErr = { status: res.status };
-                            if ((res.status === 429 || res.status >= 500) && attempt < retries) { await sleep(res.status === 429 ? 4000 * (attempt + 1) : 1200 * 2 ** attempt, opts.signal); continue; }
+                            if (res.status === 429) {
+                                // IP başına sınır: yedek modelleri denemek durumu kötüleştirir. Bir kez bekleyip dene, olmazsa dur.
+                                if (attempt === 0 && retries > 0) { await sleep(5000, opts.signal); continue; }
+                                return { text, finish: 'error', error: lastErr };
+                            }
+                            if (res.status >= 500 && attempt < retries) { await sleep(1200 * 2 ** attempt, opts.signal); continue; }
                             break; // bu model olmadı -> sıradaki yedek model
                         }
                         const ct = res.headers.get('content-type') || '';
@@ -1325,7 +1330,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         }
         function errText(err) {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'İnternet bağlantın yok gibi görünüyor. Bağlantını kontrol edip tekrar dene.';
-            if (err && err.status === 429) return 'Servis şu an çok yoğun (çok fazla istek). Birkaç saniye bekleyip tekrar dene.';
+            if (err && err.status === 429) return 'Servis istek sınırına takıldı (hata 429). Ücretsiz servis kısa sürede çok istek kabul etmiyor; 30-60 saniye bekleyip tekrar dene.';
             if (err && (err.status === 401 || err.status === 403)) return `Servis erişimi reddetti (hata ${err.status}). Biraz sonra tekrar dene.`;
             if (err && (err.status === 400 || err.status === 413 || err.status === 422)) return `İstek servis tarafından kabul edilmedi (hata ${err.status}). Mesajı veya eklediğin dosyayı kısaltıp tekrar dene.`;
             if (err && err.status >= 500) return `Yapay zekâ servisi (Pollinations) şu an sorun yaşıyor (hata ${err.status}). Yedek modeller de yanıt vermedi; birkaç dakika sonra tekrar dene.`;
@@ -1888,7 +1893,8 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
 1. Tek bir \`\`\`html kod bloğu içinde TEK, eksiksiz, çalıştırılabilir bir dosya döndür. Blok dışında açıklama yazma.
 2. Mesaj MEVCUT KOD içeriyorsa mevcut tüm özellikleri koru, SADECE istenen değişikliği uygula.
 3. Her zaman <!DOCTYPE html>'den </html>'e kadar tam dosyayı döndür.
-4. Sandbox iframe içinde çalışır: localStorage/sessionStorage/cookie kullanma.`;
+4. Sandbox iframe içinde çalışır: localStorage/sessionStorage/cookie kullanma.
+5. CSS'i kısa ve öz tut (en fazla ~150 satır). Önce HTML iskeletini ve JavaScript mantığını eksiksiz yaz; uzun yorum veya tekrar eden stil yazma. Dosya kesilmeden </html> ile bitmeli.`;
 
         function getCurrentCode() { return canvasCodeEditor.value.trim() ? canvasCodeEditor.value : ''; }
         function refreshLineNums() {
@@ -2009,12 +2015,46 @@ Kurallar:
             return { code: cur, applied };
         }
 
-        async function generateCanvasCode(raw, { signal, onProgress } = {}) {
-            const current = getCurrentCode(), earlier = canvasRequests.slice(-10).map((r, i) => `${i + 1}. ${r}`).join('\n');
+        async function decideFresh(raw, signal) {
+            // Canvas'ta eski proje varken yeni, alakasız bir istek gelirse sıfırdan başla
+            const cur = getCurrentCode();
+            if (!cur) return false;
+            if (!isCodeComplete(cur) && /^\s*(devam( et)?|tamamla|bitir|continue)\b/i.test(raw)) return false;
+            if (/\b(sıfırdan|baştan|yeni bir|yeni proje)\b/i.test(raw)) return true;
+            try {
+                const r = await aiRequest([{ role: 'user', content: `Mevcut projenin ilk satırları:\n${cur.slice(0, 600)}\n\nYeni istek: "${raw}"\n\nBu istek mevcut projede bir DEĞİŞİKLİK mi, yoksa tamamen YENİ ve alakasız bir proje mi? Sadece tek kelime yaz: DEGISIKLIK veya YENI` }], { raw: true, system: 'Sadece DEGISIKLIK veya YENI yaz.', maxTokens: 8, retries: 0, noUsage: true, noPersist: true, models: ['openai'], timeout: 15000, signal });
+                return /YEN[İI]/i.test(r.text || '');
+            } catch (e) { return false; }
+        }
+
+        async function finishCode(messages, code, finish, { signal, onProgress } = {}) {
+            // Kesilen dosyayı kaldığı yerden tamamla
+            let tries = 0;
+            while ((finish === 'length' || !isCodeComplete(code)) && tries < 4) {
+                tries++; let extra = ''; const base = code;
+                const c = await aiRequest([...messages, { role: 'assistant', content: '```html\n' + base }, { role: 'user', content: "Dosya kesildi. Yazdığın kodun TAM SONUNDAN devam et; baştan başlama, hiçbir şeyi tekrar yazma. Sadece kalan kısmı (kalan CSS, </style>, <body> HTML'i, <script> JS mantığı ve </html>) yaz. CSS'i kısa tut." }], { system: CANVAS_SYSTEM_PROMPT, raw: true, maxTokens: 12000, signal, timeout: 90000, noUsage: true, onDelta: d => { extra += d; onProgress && onProgress(base + stripFences(extra)); } });
+                if (c.finish === 'abort') return { aborted: true };
+                if (!c.text.trim()) break;
+                code = base + stripFences(c.text); finish = c.finish;
+            }
+            return { code, finish };
+        }
+
+        async function generateCanvasCode(raw, { signal, onProgress, fresh = false } = {}) {
+            const oldCode = getCurrentCode(), current = fresh ? '' : oldCode;
+            const earlier = fresh ? '' : canvasRequests.slice(-10).map((r, i) => `${i + 1}. ${r}`).join('\n');
             const fullMsg = current
                 ? `MEVCUT KOD:\n\`\`\`html\n${current}\n\`\`\`\n\n${earlier ? 'Önceki istekler:\n' + earlier + '\n\n' : ''}YENİ İSTEK: ${raw}\n\nMevcut kodu koruyarak yeni isteği uygula ve eksiksiz dosyayı döndür.`
                 : `Bunu TEK, eksiksiz, modern ve çalışan bir HTML dosyası olarak oluştur: ${raw}`;
             let usageCharged = false;
+
+            // "devam et": yarım kalan dosyayı tamamla
+            if (current && !isCodeComplete(current) && /^\s*(devam( et)?|tamamla|bitir|continue)\b/i.test(raw)) {
+                const messages = [{ role: 'user', content: `Bunu TEK, eksiksiz, modern ve çalışan bir HTML dosyası olarak oluştur: ${canvasRequests[canvasRequests.length - 1] || raw}` }];
+                const fin = await finishCode(messages, current, 'length', { signal, onProgress });
+                if (fin.aborted) return { aborted: true };
+                return { code: fin.code, current: oldCode, complete: isCodeComplete(fin.code) && fin.finish !== 'length' };
+            }
 
             // Büyük dosyada önce sadece değişen yerleri iste (hızlı ve hatasız)
             if (current && current.length > 3500) {
@@ -2026,10 +2066,10 @@ Kurallar:
                     const blocks = parsePatchBlocks(pr.text);
                     if (blocks.length) {
                         const ap = applyPatchBlocks(current, blocks);
-                        if (ap && ap.applied) return { code: ap.code, current, complete: true, patched: ap.applied };
+                        if (ap && ap.applied) return { code: ap.code, current: oldCode, complete: true, patched: ap.applied };
                     } else {
                         const maybe = extractCode(pr.text);
-                        if (looksLikeCode(maybe) && isCodeComplete(maybe) && /<\/html>\s*$/i.test(maybe) && maybe.length > current.length * 0.5) return { code: maybe, current, complete: true };
+                        if (looksLikeCode(maybe) && isCodeComplete(maybe) && /<\/html>\s*$/i.test(maybe) && maybe.length > current.length * 0.5) return { code: maybe, current: oldCode, complete: true };
                     }
                 }
                 // Yama uygulanamadı -> tam dosya moduna düş
@@ -2041,15 +2081,9 @@ Kurallar:
             if (!r.text) return { error: r.error || {} };
             let code = extractCode(r.text);
             if (!looksLikeCode(code)) return { notCode: true, reply: r.text };
-            let finish = r.finish, tries = 0;
-            while ((finish === 'length' || !isCodeComplete(code)) && tries < 3) {
-                tries++; let extra = ''; const base = code;
-                const c = await aiRequest([...messages, { role: 'assistant', content: '```html\n' + base }, { role: 'user', content: 'Dosya kesildi. Kaldığın yerden devam et ve sadece kalan kodu yaz.' }], { system: CANVAS_SYSTEM_PROMPT, raw: true, maxTokens: 12000, signal, timeout: 90000, noUsage: true, onDelta: d => { extra += d; onProgress && onProgress(base + stripFences(extra)); } });
-                if (c.finish === 'abort') return { aborted: true };
-                if (!c.text.trim()) break;
-                code = base + stripFences(c.text); finish = c.finish;
-            }
-            return { code, current, complete: isCodeComplete(code) && finish !== 'length' };
+            const fin = await finishCode(messages, code, r.finish, { signal, onProgress });
+            if (fin.aborted) return { aborted: true };
+            return { code: fin.code, current: oldCode, complete: isCodeComplete(fin.code) && fin.finish !== 'length' };
         }
         function applyCanvasResult(raw, res) {
             if (res.current) { canvasVersions.push(res.current); if (canvasVersions.length > 10) canvasVersions.shift(); }
@@ -2067,26 +2101,33 @@ Kurallar:
             let raf = 0, pending = '';
             const paint = () => { raf = 0; canvasCodeEditor.value = pending; refreshLineNums(); canvasCodeEditor.scrollTop = canvasCodeEditor.scrollHeight; lineNums.scrollTop = canvasCodeEditor.scrollTop; };
             try {
-                const res = await generateCanvasCode(raw, { signal: canvasAbort.signal, onProgress: c => { pending = c; if (!raf) raf = requestAnimationFrame(paint); } });
+                const fresh = await decideFresh(raw, canvasAbort.signal);
+                if (canvasAbort.signal.aborted) { spinner.remove(); setEditorValue(prevEditor); addCanvasMessage('Durduruldu.', 'ai'); return; }
+                const res = await generateCanvasCode(raw, { fresh, signal: canvasAbort.signal, onProgress: c => { pending = c; if (!raf) raf = requestAnimationFrame(paint); } });
                 if (raf) cancelAnimationFrame(raf); spinner.remove();
                 if (res.aborted) { setEditorValue(prevEditor); addCanvasMessage('Durduruldu.', 'ai'); return; }
                 if (res.error) { setEditorValue(prevEditor); addCanvasMessage(escapeHtml(errText(res.error)), 'ai'); return; }
                 if (res.notCode) { setEditorValue(prevEditor); addCanvasMessage(escapeHtml(res.reply).replace(/\n/g, '<br>'), 'ai'); return; }
+                if (fresh) canvasRequests = [];
                 applyCanvasResult(raw, res); runCanvasCode();
-                addCanvasMessage(res.patched ? `${res.patched} yerel değişiklik uygulandı (dosyanın geri kalanına dokunulmadı) ve Canlı Önizleme güncellendi.` : (res.complete ? 'Kod güncellendi ve Canlı Önizleme\'de çalışıyor.' : '⚠️ Dosya eksik kalmış olabilir.'), 'ai');
+                addCanvasMessage(res.patched ? `${res.patched} yerel değişiklik uygulandı (dosyanın geri kalanına dokunulmadı) ve Canlı Önizleme güncellendi.` : (res.complete ? 'Kod güncellendi ve Canlı Önizleme\'de çalışıyor.' : '⚠️ Dosya yarım kaldı. "devam et" yazarsan kaldığı yerden tamamlarım.'), 'ai');
             } catch (e) { if (raf) cancelAnimationFrame(raf); spinner.remove(); setEditorValue(prevEditor); addCanvasMessage('Bir hata oluştu.', 'ai'); }
             finally { setCanvasBusy(false); canvasAbort = null; }
         }
         async function handleInlineCanvas(raw) {
             const thinking = showThinking('Kod yazılıyor…');
             try {
-                const res = await generateCanvasCode(raw, { signal: abortCtrl.signal });
+                const fresh = await decideFresh(raw, abortCtrl.signal);
+                if (abortCtrl.signal.aborted) { thinking.remove(); return; }
+                const res = await generateCanvasCode(raw, { fresh, signal: abortCtrl.signal });
                 thinking.remove();
                 if (res.aborted) return;
                 if (res.error) { addMsg({ role: 'bot', kind: 'html', sys: true, text: errText(res.error) }); return; }
                 if (res.notCode) { addMsg({ role: 'bot', kind: 'text', text: res.reply }); return; }
+                if (fresh) canvasRequests = [];
                 applyCanvasResult(raw, res); canvasLivePreview.srcdoc = buildPreviewDoc(res.code);
                 addMsg({ role: 'bot', kind: 'code', data: { code: res.code } });
+                if (!res.complete) addMsg({ role: 'bot', kind: 'html', sys: true, text: '⚠️ Kod yarım kalmış. Canvas modunda <strong>devam et</strong> yazarsan kaldığı yerden tamamlarım.' });
             } catch (e) { thinking.remove(); throw e; }
         }
 
