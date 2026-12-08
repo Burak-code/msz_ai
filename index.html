@@ -20,6 +20,7 @@
     <!-- Kodlama: Highlight.js -->
     <link rel="stylesheet" id="hljsTheme" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
     <style>
         :root {
@@ -627,6 +628,7 @@
                         <button id="canvasUndoBtn" onclick="undoCanvas()" disabled><i class="fas fa-undo"></i> Geri Al</button>
                         <button id="canvasRedoBtn" onclick="redoCanvas()" disabled><i class="fas fa-redo"></i> İleri Al</button>
                         <button class="btn-download" onclick="downloadCanvasCode()"><i class="fas fa-download"></i> İndir</button>
+                        <button onclick="splitAndDownload()" title="HTML, CSS ve JS dosyalarına böl (zip)"><i class="fas fa-file-zipper"></i> Böl (zip)</button>
                         <button class="btn-new" onclick="newCanvasProject()"><i class="fas fa-file"></i> Yeni</button>
                     </div>
                     <div class="editor-wrap">
@@ -1894,7 +1896,8 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
 2. Mesaj MEVCUT KOD içeriyorsa mevcut tüm özellikleri koru, SADECE istenen değişikliği uygula.
 3. Her zaman <!DOCTYPE html>'den </html>'e kadar tam dosyayı döndür.
 4. Sandbox iframe içinde çalışır: localStorage/sessionStorage/cookie kullanma.
-5. CSS'i kısa ve öz tut (en fazla ~150 satır). Önce HTML iskeletini ve JavaScript mantığını eksiksiz yaz; uzun yorum veya tekrar eden stil yazma. Dosya kesilmeden </html> ile bitmeli.`;
+5. CSS'i kısa ve öz tut (en fazla ~150 satır). Önce HTML iskeletini ve JavaScript mantığını eksiksiz yaz; uzun yorum veya tekrar eden stil yazma. Dosya kesilmeden </html> ile bitmeli.
+6. Kullanıcı dosyaları ayırmak/bölmek isterse bile yine TEK html dosyası yaz (CSS <style> içinde, JS <script> içinde). Dosyalara bölme işini uygulama kendisi yapar.`;
 
         function getCurrentCode() { return canvasCodeEditor.value.trim() ? canvasCodeEditor.value : ''; }
         function refreshLineNums() {
@@ -1966,12 +1969,94 @@ Tek dosyalık modern, hatasız, responsive web uygulamaları (HTML + CSS + JavaS
             if (role === 'user') div.textContent = text; else div.innerHTML = DOMPurify.sanitize(text);
             canvasChatMessages.appendChild(div); canvasChatMessages.scrollTop = canvasChatMessages.scrollHeight; return div;
         }
+        function parseFences(text) {
+            const out = []; let pos = 0; const open = /```([a-zA-Z0-9]*)[ \t]*\r?\n/g;
+            while (true) {
+                open.lastIndex = pos; const m = open.exec(text); if (!m) break;
+                const bs = open.lastIndex, ci = text.indexOf('```', bs);
+                if (ci < 0) { out.push({ lang: m[1].toLowerCase(), code: text.slice(bs), closed: false }); break; }
+                out.push({ lang: m[1].toLowerCase(), code: text.slice(bs, ci).replace(/\r?\n$/, ''), closed: true });
+                pos = ci + 3;
+            }
+            return out;
+        }
+        // Model html/css/js'i ayrı bloklar halinde yazdıysa tek dosyada birleştir
+        function mergeSplitFiles(html, css, js) {
+            let out = html;
+            if (css.trim()) {
+                const tag = `<style>\n${css}\n</style>`; let done = false;
+                out = out.replace(/<link\b[^>]*>/gi, m => {
+                    if (/stylesheet/i.test(m) && /href=["'](?!https?:|\/\/)/i.test(m)) { if (done) return ''; done = true; return tag; }
+                    return m;
+                });
+                if (!done) out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, () => tag + '\n</head>') : tag + '\n' + out;
+            }
+            if (js.trim()) {
+                const tag = `<script>\n${js}\n<\/script>`; let done = false;
+                out = out.replace(/<script\b[^>]*\bsrc=["'](?!https?:|\/\/)[^"']+["'][^>]*>\s*<\/script>/gi, () => { if (done) return ''; done = true; return tag; });
+                if (!done) out = /<\/body>/i.test(out) ? out.replace(/<\/body>/i, () => tag + '\n</body>') : out + '\n' + tag;
+            }
+            return out;
+        }
         function extractCode(text) {
             if (!text) return '';
-            const closed = [...text.matchAll(/```[a-zA-Z0-9]*[ \t]*\r?\n([\s\S]*?)```/g)].map(m => m[1]);
-            if (closed.length) return closed.sort((a, b) => b.length - a.length)[0].trim();
-            const open = text.match(/```[a-zA-Z0-9]*[ \t]*\r?\n([\s\S]*)$/);
-            return open ? open[1].trim() : text.trim();
+            const blocks = parseFences(text);
+            if (!blocks.length) return text.trim();
+            const htmlB = blocks.filter(b => /^html?$/.test(b.lang));
+            const cssB = blocks.filter(b => b.lang === 'css');
+            const jsB = blocks.filter(b => /^(js|javascript)$/.test(b.lang));
+            if (htmlB.length && (cssB.length || jsB.length)) {
+                const h = htmlB.sort((a, b) => b.code.length - a.code.length)[0].code;
+                return mergeSplitFiles(h, cssB.map(b => b.code).join('\n'), jsB.map(b => b.code).join('\n')).trim();
+            }
+            const closed = blocks.filter(b => b.closed);
+            if (closed.length) return closed.sort((a, b) => b.code.length - a.code.length)[0].code.trim();
+            return blocks[blocks.length - 1].code.trim();
+        }
+
+        // Tek dosyayı index.html + style.css + script.js olarak böl
+        function splitCodeToFiles(code) {
+            const css = [], js = [];
+            let html = code.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (m, c) => { if (c.trim()) css.push(c.trim()); return ''; });
+            html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (m, attrs, c) => {
+                if (/\bsrc\s*=/i.test(attrs) || /type\s*=\s*["'](?!module|text\/javascript)/i.test(attrs) || !c.trim()) return m;
+                js.push(c.trim()); return '';
+            });
+            if (css.length) {
+                const tag = '<link rel="stylesheet" href="style.css">';
+                html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => '  ' + tag + '\n</head>') : tag + '\n' + html;
+            }
+            if (js.length) {
+                const tag = '<script src="script.js"><\/script>';
+                html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, () => '  ' + tag + '\n</body>') : html + '\n' + tag;
+            }
+            return { html: html.replace(/\n{3,}/g, '\n\n').trim() + '\n', css: css.join('\n\n') + (css.length ? '\n' : ''), js: js.join('\n\n') + (js.length ? '\n' : '') };
+        }
+        function downloadBlob(blob, name) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+        function splitAndDownload() {
+            const code = getCurrentCode();
+            if (!code) { toast('Önce bir kod oluştur.'); return false; }
+            if (!isCodeComplete(code)) { toast('Kod yarım görünüyor. Önce "devam et" yaz.'); return false; }
+            const f = splitCodeToFiles(code);
+            if (window.JSZip) {
+                const zip = new JSZip(); zip.file('index.html', f.html);
+                if (f.css) zip.file('style.css', f.css);
+                if (f.js) zip.file('script.js', f.js);
+                zip.generateAsync({ type: 'blob' }).then(b => downloadBlob(b, 'msz-ai-proje.zip'));
+            } else {
+                downloadBlob(new Blob([f.html], { type: 'text/html' }), 'index.html');
+                if (f.css) setTimeout(() => downloadBlob(new Blob([f.css], { type: 'text/css' }), 'style.css'), 400);
+                if (f.js) setTimeout(() => downloadBlob(new Blob([f.js], { type: 'text/javascript' }), 'script.js'), 800);
+            }
+            return true;
+        }
+        function isSplitRequest(raw) {
+            const t = String(raw || '');
+            return t.length < 160 && (/\b(böl|bölüp|bölerek|ayır|ayırıp)\w*/i.test(t) || /ayrı\s+(ayrı\s+)?dosya/i.test(t)) && /(html|css|js|javascript|dosya)/i.test(t);
         }
         function stripFences(text) { return String(text).replace(/^\s*```[a-zA-Z0-9]*[ \t]*\r?\n/, '').replace(/\r?\n?```\s*$/, ''); }
         function looksLikeCode(code) { return /<\s*(!doctype|html|body|div|script|style|canvas|button|svg|section|main|form|h[1-6]|p|span|ul|table|input|a|img)\b/i.test(code); }
@@ -2101,6 +2186,11 @@ Kurallar:
             let raf = 0, pending = '';
             const paint = () => { raf = 0; canvasCodeEditor.value = pending; refreshLineNums(); canvasCodeEditor.scrollTop = canvasCodeEditor.scrollHeight; lineNums.scrollTop = canvasCodeEditor.scrollTop; };
             try {
+                if (isSplitRequest(raw) && getCurrentCode()) {
+                    spinner.remove();
+                    addCanvasMessage(splitAndDownload() ? 'Kod index.html, style.css ve script.js olarak bölündü, zip indiriliyor. Önizleme tek dosya olarak aynen çalışmaya devam eder.' : 'Kod yarım göründüğü için bölemedim. Önce "devam et" yaz.', 'ai');
+                    return;
+                }
                 const fresh = await decideFresh(raw, canvasAbort.signal);
                 if (canvasAbort.signal.aborted) { spinner.remove(); setEditorValue(prevEditor); addCanvasMessage('Durduruldu.', 'ai'); return; }
                 const res = await generateCanvasCode(raw, { fresh, signal: canvasAbort.signal, onProgress: c => { pending = c; if (!raf) raf = requestAnimationFrame(paint); } });
@@ -2117,6 +2207,12 @@ Kurallar:
         async function handleInlineCanvas(raw) {
             const thinking = showThinking('Kod yazılıyor…');
             try {
+                if (isSplitRequest(raw) && getCurrentCode()) {
+                    thinking.remove();
+                    const ok = splitAndDownload();
+                    addMsg({ role: 'bot', kind: 'html', sys: true, text: ok ? '📦 Kod <strong>index.html, style.css, script.js</strong> olarak bölündü, zip indiriliyor.' : '⚠️ Kod yarım göründüğü için bölemedim. Önce <strong>devam et</strong> yaz.' });
+                    return;
+                }
                 const fresh = await decideFresh(raw, abortCtrl.signal);
                 if (abortCtrl.signal.aborted) { thinking.remove(); return; }
                 const res = await generateCanvasCode(raw, { fresh, signal: abortCtrl.signal });
