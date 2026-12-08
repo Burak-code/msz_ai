@@ -1198,7 +1198,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         ];
 
         function acceptDisclaimer() { try { localStorage.setItem(DISCLAIMER_KEY, '1'); } catch (e) {} $('disclaimerOverlay')?.classList.remove('active'); }
-        function checkDisclaimer() { try { if (!localStorage.getItem(DISCLAIMER_KEY)) $('disclaimerOverlay')?.classList.add('active'); } catch (e) {} }
+        function checkDisclaimer() { $('disclaimerOverlay')?.classList.add('active'); } // her açılışta göster
         function loadPersistMemory() { try { const r = JSON.parse(localStorage.getItem(PERSIST_KEY) || '[]'); persistMemory = Array.isArray(r) ? r : []; } catch (e) { persistMemory = []; } }
         function savePersistMemory() { try { localStorage.setItem(PERSIST_KEY, JSON.stringify(persistMemory.slice(-25))); } catch (e) {} }
         function addToPersistMemory(text) {
