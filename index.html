@@ -1241,6 +1241,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
         // POLLINATIONS API
         // ============================================================
         const DEFAULT_MODELS = ['openai', 'mistral', 'llama'];
+        const bgControllers = new Set(); // başlık/özet gibi arka plan istekleri: kullanıcı soru sorunca iptal edilir
         async function aiRequest(messages, opts = {}) {
             const url = 'https://text.pollinations.ai/openai';
             const persistNote = opts.noPersist ? '' : getPersistSystemNote();
@@ -1251,12 +1252,13 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             let text = '', finish = null, lastErr = null;
 
             if (!opts.noUsage) consumeUsage();
+            if (!opts.background) bgControllers.forEach(c => c.abort());
 
             for (let mi = 0; mi < models.length; mi++) {
                 const model = models[mi], isLast = mi === models.length - 1;
                 if (opts.signal?.aborted) return { text, finish: 'abort', error: null };
                 if (mi > 0) toast('Ana model yanıt vermedi, yedek model deneniyor…');
-                const retries = mi === 0 ? maxRetries : Math.min(maxRetries, 1);
+                const retries = mi === 0 ? maxRetries : 0;
 
                 for (let attempt = 0; attempt <= retries; attempt++) {
                     if (opts.signal?.aborted) return { text, finish: 'abort', error: null };
@@ -1272,7 +1274,7 @@ KODLAMA UZMANLIĞI MODU AKTİF:
                         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
                         if (!res.ok) {
                             lastErr = { status: res.status };
-                            if ((res.status === 429 || res.status >= 500) && attempt < retries) { await sleep(1200 * 2 ** attempt, opts.signal); continue; }
+                            if ((res.status === 429 || res.status >= 500) && attempt < retries) { await sleep(res.status === 429 ? 4000 * (attempt + 1) : 1200 * 2 ** attempt, opts.signal); continue; }
                             break; // bu model olmadı -> sıradaki yedek model
                         }
                         const ct = res.headers.get('content-type') || '';
@@ -1434,15 +1436,18 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             if (upTo - done < 8) return; // en az 4 yeni soru-cevap çifti birikince özetle
             const chunk = all.slice(done, upTo), sid = s.id;
             summarizing = true;
+            const bg = new AbortController(); bgControllers.add(bg);
             try {
+                await sleep(2500);
+                if (isLoading || bg.signal.aborted) return;
                 const transcript = chunk.map(m => (m.role === 'user' ? 'Kullanıcı: ' : 'Asistan: ') + String(m.content).slice(0, 700)).join('\n');
                 const prompt = `${s.summary ? 'Önceki özet:\n' + s.summary + '\n\n' : ''}Yeni konuşma:\n${transcript}\n\nBunları birleştirip en fazla 8 cümlelik tek bir Türkçe özet yaz. Kullanıcının adı/hedefleri, alınan kararlar, verilen kod veya çözümlerin ana noktaları kalsın. Sadece özeti yaz.`;
-                const r = await aiRequest([{ role: 'user', content: prompt }], { raw: true, system: 'Sen kısa ve doğru özet çıkaran bir asistansın.', maxTokens: 500, retries: 1, noUsage: true, noPersist: true, models: ['openai', 'mistral'], timeout: 45000 });
+                const r = await aiRequest([{ role: 'user', content: prompt }], { raw: true, system: 'Sen kısa ve doğru özet çıkaran bir asistansın.', maxTokens: 500, retries: 0, noUsage: true, noPersist: true, background: true, signal: bg.signal, models: ['openai'], timeout: 45000 });
                 if (r.text && r.text.trim() && r.finish !== 'error') {
                     const t = chatSessions.find(x => x.id === sid);
                     if (t) { t.summary = r.text.trim().slice(0, 1500); t.summaryCount = upTo; saveSessions(); }
                 }
-            } catch (e) {} finally { summarizing = false; }
+            } catch (e) {} finally { summarizing = false; bgControllers.delete(bg); }
         }
         async function autoTitleSession() {
             const s = getSession(); if (!s || s.titled || s.renamed) return;
@@ -1450,12 +1455,16 @@ KODLAMA UZMANLIĞI MODU AKTİF:
             const bot = s.messages.find(m => m.role === 'bot' && !m.sys && (m.kind === 'text' || m.kind === 'html') && m.text);
             if (users.length !== 1 || !bot || !users[0].text.trim()) return;
             s.titled = true; const sid = s.id;
+            const bg = new AbortController(); bgControllers.add(bg);
             try {
-                const r = await aiRequest([{ role: 'user', content: `Bu sohbet için 2-5 kelimelik kısa bir Türkçe başlık yaz. Sadece başlığı yaz; tırnak, nokta veya açıklama ekleme.\n\nKullanıcı: ${users[0].text.slice(0, 300)}\nAsistan: ${plainText(bot).slice(0, 300)}` }], { raw: true, system: 'Sen kısa sohbet başlıkları üreten bir asistansın.', maxTokens: 30, retries: 0, noUsage: true, noPersist: true, models: ['openai'], timeout: 25000 });
+                await sleep(2500);
+                if (isLoading || bg.signal.aborted) { s.titled = false; return; }
+                const r = await aiRequest([{ role: 'user', content: `Bu sohbet için 2-5 kelimelik kısa bir Türkçe başlık yaz. Sadece başlığı yaz; tırnak, nokta veya açıklama ekleme.\n\nKullanıcı: ${users[0].text.slice(0, 300)}\nAsistan: ${plainText(bot).slice(0, 300)}` }], { raw: true, system: 'Sen kısa sohbet başlıkları üreten bir asistansın.', maxTokens: 30, retries: 0, noUsage: true, noPersist: true, background: true, signal: bg.signal, models: ['openai'], timeout: 25000 });
+                if (r.finish === 'abort') { const x = chatSessions.find(y => y.id === sid); if (x) x.titled = false; return; }
                 const t = String(r.text || '').replace(/["“”'`*#.\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
                 const target = chatSessions.find(x => x.id === sid);
                 if (target && !target.renamed && t.length >= 3 && r.finish !== 'error') { target.title = t; saveSessions(); renderHistoryList(); }
-            } catch (e) {}
+            } catch (e) {} finally { bgControllers.delete(bg); }
         }
         function plainText(msg) {
             switch (msg.kind) {
